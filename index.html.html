@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M-GARAGE CODE EDITOR</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121c2d;--panel2:#172438;--line:#2b3b52;--text:#e8eef7;--muted:#9aabc0;--accent:#56a6ff;--good:#35c58a;--bad:#ff6b72;--warn:#f3bd55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 20px;border-bottom:1px solid var(--line);background:#0e1828;position:sticky;top:0;z-index:5}
+h1{font-size:19px;margin:0 0 4px;letter-spacing:.4px}header p{margin:0;color:var(--muted);font-size:12px}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;gap:14px}
+.toolbar,.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+button,.filebtn{border:1px solid #3b5270;background:#20344f;color:var(--text);padding:9px 12px;border-radius:8px;font-weight:650;cursor:pointer}
+button.primary{background:#1768b5;border-color:#3288d5}button.good{background:#14583f;border-color:#268c65}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text],select{background:#0b1422;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px;min-width:170px}
+input[type=file]{display:none}.muted{color:var(--muted)}.status{margin-top:10px;padding:9px 11px;background:#0b1422;border:1px solid var(--line);border-radius:8px;color:var(--muted);white-space:pre-wrap}
+.status.good{color:var(--good);border-color:#236d54}.status.bad{color:var(--bad);border-color:#783c46}.status.warn{color:var(--warn);border-color:#725b31}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:14px}
+.editorwrap{display:grid;grid-template-columns:58px minmax(0,1fr);height:min(68vh,780px);min-height:360px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#08111e}
+#lineNums{margin:0;padding:12px 8px;text-align:right;color:#71849d;background:#0d1929;overflow:hidden;white-space:pre;user-select:none;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+textarea#editor{width:100%;height:100%;resize:none;border:0;outline:0;background:transparent;color:#e3edf9;padding:12px;font:12px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2}
+h2{font-size:14px;margin:0 0 10px}.results{max-height:300px;overflow:auto;margin-top:10px}
+.hit{display:flex;gap:10px;padding:7px 8px;border-bottom:1px solid #24344a;cursor:pointer}.hit:hover{background:#1b2b41}.hit b{color:#7dbbff;min-width:55px}.hit code{white-space:pre-wrap;overflow-wrap:anywhere}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace}
+.diff{max-height:420px;overflow:auto;background:#08111e;border:1px solid var(--line);border-radius:8px;padding:10px}
+.add{color:#7be0ad;background:#103324}.del{color:#ff9a9f;background:#3a1c25}.same{color:#9aabc0}
+.small{font-size:12px}.pill{padding:3px 7px;border-radius:20px;background:#24364d;color:#b9cce3;font-size:11px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.editorwrap{height:58vh;min-height:300px}header{position:static}}
+</style>
+</head>
+<body>
+<header><h1>M-GARAGE CODE EDITOR</h1><p>Локален редактор за index.html и cloud-sync.js · без връзка с GitHub · без автоматично качване</p></header>
+<main>
+<section class="toolbar">
+ <div class="row">
+  <label class="filebtn" for="fileInput">Отвори файл</label><input id="fileInput" type="file" accept=".js,.html,.txt,.json">
+  <button id="sampleBtn">Зареди тестов пример</button>
+  <span id="fileName" class="pill">Няма зареден файл</span>
+  <span id="lineCount" class="muted small">0 реда</span>
+  <span style="flex:1"></span>
+  <button id="validateBtn">Провери синтаксиса</button>
+  <button id="diffBtn">Покажи разликите</button>
+  <button id="downloadBtn" class="good" disabled>Свали коригирания файл</button>
+ </div>
+ <div id="status" class="status">Отвори index.html или cloud-sync.js от устройството. Оригиналът се пази в паметта на тази страница, за да сравняваме промените.</div>
+</section>
+<div class="grid">
+ <section class="panel">
+  <h2>Редактор <span class="muted small">— пълният файл с номера на редовете</span></h2>
+  <div class="editorwrap"><pre id="lineNums">1</pre><textarea id="editor" spellcheck="false" placeholder="Зареди файл, за да започнеш редакция..."></textarea></div>
+  <div class="row" style="margin-top:9px"><span class="muted small">Бързи клавиши: Ctrl/Cmd + F за търсене в браузъра; Tab добавя интервал.</span></div>
+ </section>
+ <aside style="display:grid;gap:14px;align-content:start">
+  <section class="panel">
+   <h2>Търсене във файла</h2>
+   <div class="row"><input id="searchInput" type="text" placeholder="Функция, текст или променлива"><button id="searchBtn">Търси</button></div>
+   <div id="searchSummary" class="muted small" style="margin-top:8px">Въведи дума или част от код.</div>
+   <div id="searchResults" class="results"></div>
+  </section>
+  <section class="panel">
+   <h2>Проверка</h2>
+   <div id="validation" class="status">Очаква зареден файл.</div>
+   <p class="muted small">За .js се проверява целият файл. За .html се проверяват вградените JavaScript блокове. Това е синтактична проверка, не гаранция, че приложението работи правилно.</p>
+  </section>
+  <section class="panel">
+   <h2>Безопасност</h2>
+   <ul class="muted small" style="padding-left:18px;margin:0">
+    <li>Не се изпращат файлове към сървър.</li><li>Няма GitHub токен или автоматичен commit.</li><li>Изтеглянето създава отделно копие.</li><li>Запази оригинала си преди подмяна.</li>
+   </ul>
+  </section>
+ </aside>
+</div>
+<section class="panel" id="diffPanel">
+ <div class="row"><h2 style="margin:0">Разлики спрямо оригинала</h2><span class="muted small">Добавени и премахнати редове</span></div>
+ <div id="diffOutput" class="diff" style="margin-top:10px"><span class="muted">Натисни „Покажи разликите“ след редакция.</span></div>
+</section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let original='',current='',filename='edited.js';
+const status=(msg,kind='')=>{$('status').textContent=msg;$('status').className='status '+kind};
+function setText(text,name){
+ original=text;current=text;filename=name||'edited.js';
+ $('editor').value=text;$('fileName').textContent=filename;
+ updateLines();$('downloadBtn').disabled=false;
+ $('validation').textContent='Файлът е зареден. Стартирай проверката.';
+ $('validation').className='status';$('diffOutput').textContent='Натисни „Покажи разликите“ след редакция.';
+ $('searchResults').innerHTML='';$('searchSummary').textContent='Въведи дума или част от код.';
+ status('Зареден е '+filename+'. Редактирай и проверявай промените.','good');
+}
+function updateLines(){
+ const n=$('editor').value.split('\n').length;
+ $('lineNums').textContent=Array.from({length:n},(_,i)=>i+1).join('\n');
+ $('lineCount').textContent=n.toLocaleString('bg-BG')+' реда';
+ $('lineNums').scrollTop=$('editor').scrollTop;
+ current=$('editor').value;
+}
+$('editor').addEventListener('input',updateLines);
+$('editor').addEventListener('scroll',()=>$('lineNums').scrollTop=$('editor').scrollTop);
+$('editor').addEventListener('keydown',e=>{
+ if(e.key==='Tab'){e.preventDefault();const el=e.target,s=el.selectionStart,end=el.selectionEnd;el.setRangeText('  ',s,end,'end');updateLines();}
+});
+$('fileInput').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{setText(await f.text(),f.name);}catch(err){status('Грешка при четене: '+err.message,'bad');}
+ e.target.value='';
+});
+$('sampleBtn').addEventListener('click',()=>setText('function save(){\\n  localStorage.setItem(\"KEY\", JSON.stringify(data));\\n}\\n','test.js'));
+$('searchBtn').addEventListener('click',search);
+$('searchInput').addEventListener('keydown',e=>{if(e.key==='Enter')search();});
+function search(){
+ const q=$('searchInput').value.trim(),lines=$('editor').value.split('\n'),out=$('searchResults');out.innerHTML='';
+ if(!q){$('searchSummary').textContent='Въведи дума или част от код.';return;}
+ const hits=[];lines.forEach((line,i)=>{if(line.toLowerCase().includes(q.toLowerCase()))hits.push({n:i+1,line});});
+ $('searchSummary').textContent='Намерени съвпадения: '+hits.length;
+ hits.slice(0,500).forEach(h=>{
+  const d=document.createElement('div');d.className='hit';
+  const b=document.createElement('b');b.textContent='Ред '+h.n;
+  const c=document.createElement('code');c.textContent=h.line.trim()||'(празен ред)';
+  d.append(b,c);d.addEventListener('click',()=>goToLine(h.n));out.append(d);
+ });
+ if(hits.length>500){const p=document.createElement('p');p.className='muted small';p.textContent='Показани са първите 500 резултата.';out.append(p);}
+}
+function goToLine(n){
+ const ed=$('editor'),lines=ed.value.split('\n');let pos=0;
+ for(let i=0;i<n-1;i++)pos+=lines[i].length+1;
+ ed.focus();ed.setSelectionRange(pos,pos+lines[n-1].length);
+ ed.scrollTop=Math.max(0,((n-1)*19.2)-ed.clientHeight/2);
+}
+$('validateBtn').addEventListener('click',validate);
+function validate(){
+ const text=$('editor').value,ext=filename.toLowerCase().split('.').pop();let scripts=[];
+ try{
+  if(ext==='js'||ext==='mjs'||ext==='cjs')scripts=[text];
+  else if(ext==='html'||ext==='htm'){
+   const re=/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;let m;
+   while((m=re.exec(text))!==null){if(!/\bsrc\s*=/.test(m[1]))scripts.push(m[2]);}
+  }else{throw new Error('Поддържат се JavaScript и HTML файлове.');}
+  if(!scripts.length&&ext!=='js')throw new Error('Не са намерени вградени JavaScript блокове за проверка.');
+  scripts.forEach((s,i)=>{try{new Function(s);}catch(e){throw new Error('Блок '+(i+1)+': '+e.message);}});
+  $('validation').textContent='Синтаксисът е валиден. Проверени JS блокове: '+scripts.length+'.';
+  $('validation').className='status good';status('Синтактичната проверка премина успешно. Това не заменя тест в реалното приложение.','good');
+ }catch(e){$('validation').textContent='ПРОБЛЕМ: '+e.message;$('validation').className='status bad';status('Проверката откри проблем: '+e.message,'bad');}
+}
+function makeDiff(a,b){
+ const A=a.split('\n'),B=b.split('\n');
+ // LCS with a bounded fallback for very large files.
+ if(A.length*B.length>1800000){
+  let i=0;while(i<A.length&&i<B.length&&A[i]===B[i])i++;
+  let ae=A.length-1,be=B.length-1;while(ae>=i&&be>=i&&A[ae]===B[be]){ae--;be--;}
+  return [{type:'same',text:'… '+i+' непроменени начални реда …'},...A.slice(i,ae+1).map(x=>({type:'del',text:'− '+x})),...B.slice(i,be+1).map(x=>({type:'add',text:'+ '+x})),{type:'same',text:'… '+(A.length-1-ae)+' непроменени крайни реда …'}];
+ }
+ const dp=Array.from({length:A.length+1},()=>new Uint32Array(B.length+1));
+ for(let i=A.length-1;i>=0;i--)for(let j=B.length-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+ let i=0,j=0,out=[];
+ while(i<A.length||j<B.length){
+  if(i<A.length&&j<B.length&&A[i]===B[j]){out.push({type:'same',text:'  '+A[i]});i++;j++;}
+  else if(j<B.length&&(i===A.length||dp[i][j+1]>=dp[i+1][j])){out.push({type:'add',text:'+ '+B[j++]});}
+  else out.push({type:'del',text:'− '+A[i++]});
+ }
+ return out;
+}
+$('diffBtn').addEventListener('click',()=>{
+ if(!$('downloadBtn').disabled===false)return;
+ const out=$('diffOutput');out.innerHTML='';
+ const rows=makeDiff(original,$('editor').value);
+ rows.forEach(r=>{const d=document.createElement('div');d.className=r.type;d.textContent=r.text;out.append(d);});
+ const changed=rows.filter(r=>r.type!=='same').length;
+ status('Сравнението е готово. Променени редове: '+changed+'.','good');
+});
+$('downloadBtn').addEventListener('click',()=>{
+ const blob=new Blob([$('editor').value],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ status('Подготвен е файлът '+filename+'. Качи го ръчно в GitHub само след преглед.','good');
+});
+})();
+</script>
+</body>
+</html>
