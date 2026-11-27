@@ -25,6 +25,7 @@ main{max-width:1500px;margin:auto;padding:12px;display:grid;gap:12px}
 button,.filebtn{border:1px solid #3b5270;background:#20344f;color:var(--txt);padding:9px 11px;border-radius:8px;font-weight:650;cursor:pointer}
 button.primary{background:#1768b5}
 button.good{background:#14583f}
+button.copy{background:#14583f;border-color:#23845f}
 button:disabled{opacity:.45}
 input[type=file]{display:none}
 input[type=text],textarea{background:#081421;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%;font:13px/1.5 ui-monospace,monospace}
@@ -72,6 +73,7 @@ h2{font-size:14px;margin:0 0 9px}
 <span style="flex:1"></span>
 <button id="undoBtn" disabled>Отмени последната промяна</button>
 <button id="validateBtn">Провери синтаксиса</button>
+<button id="copyBtn" class="copy" disabled>Копирай целия код</button>
 <button id="downloadBtn" class="good" disabled>Свали файла</button>
 </div>
 <div id="status" class="status">Зареди index.html или cloud-sync.js. Оригиналът се пази в паметта на страницата.</div>
@@ -147,6 +149,7 @@ $('lineCount').textContent=n.toLocaleString('bg-BG')+' реда';
 $('lineNums').scrollTop=$('editor').scrollTop;
 $('undoBtn').disabled=!undoStack.length;
 $('downloadBtn').disabled=!filename;
+$('copyBtn').disabled=!filename;
 }
 
 function setFile(t,n){
@@ -313,7 +316,6 @@ let pos=0;
 while((pos=normalized.text.indexOf(query,pos))!==-1){
 const start=normalized.map[pos];
 const end=normalized.map[pos+query.length-1]+1;
-
 const line=src.slice(0,start).split('\n').length;
 
 hits.push({
@@ -408,7 +410,7 @@ $('searchSummary').textContent='Търсенето е изчистено.';
 $('searchInput').focus();
 };
 
-/* DIFF: зелено = добавено, червено = премахнато, сиво = непроменено */
+/* DIFF */
 function diff(a,b){
 const A=a.split('\n');
 const B=b.split('\n');
@@ -472,6 +474,7 @@ box.appendChild(line);
 $('replaceStatus').textContent='Прегледът е готов. Замяната още не е приложена.';
 };
 
+/* ПРИЛАГАНЕ НА ЗАМЯНАТА */
 $('applyBtn').onclick=()=>{
 const a=$('oldCode').value;
 const b=$('newCode').value;
@@ -526,6 +529,38 @@ $('selectionInfo').textContent='Избери резултат от търсен�
 $('diff').textContent='Тук ще се покажат разликите преди прилагане.';
 };
 
+/* КОПИРАНЕ НА ЦЕЛИЯ ФАЙЛ */
+$('copyBtn').onclick=async()=>{
+const editor=$('editor');
+const code=editor.value;
+
+if(!filename){
+status('Първо зареди файл.','warn');
+return;
+}
+
+try{
+if(navigator.clipboard&&window.isSecureContext){
+await navigator.clipboard.writeText(code);
+}else{
+editor.focus();
+editor.select();
+const copied=document.execCommand('copy');
+editor.setSelectionRange(0,0);
+
+if(!copied)throw new Error('Копирането не е разрешено от браузъра.');
+}
+
+status('Целият код на '+filename+' е копиран. Можеш да го поставиш в GitHub.','good');
+
+}catch(err){
+editor.focus();
+editor.select();
+status('Автоматичното копиране не беше разрешено. Кодът е маркиран – избери „Копирай“ от менюто на телефона.','warn');
+}
+};
+
+/* ПРОВЕРКА НА СИНТАКСИСА */
 $('validateBtn').onclick=()=>{
 const t=$('editor').value;
 const ext=filename.toLowerCase().split('.').pop();
@@ -564,6 +599,7 @@ $('validation').className='status bad';
 }
 };
 
+/* СВАЛЯНЕ НА ФАЙЛА */
 $('downloadBtn').onclick=()=>{
 const blob=new Blob([$('editor').value],{type:'text/plain;charset=utf-8'});
 const url=URL.createObjectURL(blob);
