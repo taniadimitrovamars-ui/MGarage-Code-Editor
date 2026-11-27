@@ -92,6 +92,7 @@ h2{font-size:14px;margin:0 0 9px}
 <div class="row">
 <input id="searchInput" type="text" placeholder="function save, име или код">
 <button id="searchBtn">Търси</button>
+<button id="clearSearchBtn">Изчисти</button>
 </div>
 <div id="searchSummary" class="muted small" style="margin-top:8px">Натисни върху резултат, за да заредиш кода за редакция.</div>
 <div id="searchResults" class="hits"></div>
@@ -161,6 +162,8 @@ $('selectionInfo').textContent='Избери резултат от търсен�
 $('replaceStatus').textContent='Избери резултат от търсенето.';
 $('diff').textContent='Тук ще се покажат разликите преди прилагане.';
 $('searchResults').innerHTML='';
+$('searchInput').value='';
+$('searchSummary').textContent='Натисни върху резултат, за да заредиш кода за редакция.';
 refresh();
 status('Зареден е '+filename+'.','good');
 }
@@ -260,69 +263,150 @@ if(state==='line')state='code';
 return null;
 }
 
+/* НОРМАЛИЗИРАНЕ НА ТЪРСЕНЕТО */
+function normalizeSearchText(text){
+return text.replace(/\s+/g,' ').trim().toLowerCase();
+}
+
+function normalizeWithMap(text){
+let normalized='';
+const map=[];
+let inSpace=false;
+
+for(let i=0;i<text.length;i++){
+const c=text[i];
+
+if(/\s/.test(c)){
+if(!inSpace){
+normalized+=' ';
+map.push(i);
+inSpace=true;
+}
+}else{
+normalized+=c.toLowerCase();
+map.push(i);
+inSpace=false;
+}
+}
+
+return {text:normalized,map};
+}
+
+/* МНОГОСТРОЧНО ТЪРСЕНЕ */
 function search(){
-const q=$('searchInput').value.trim();
-const lines=$('editor').value.split('\n');
+const q=$('searchInput').value;
+const query=normalizeSearchText(q);
+const src=$('editor').value;
 const out=$('searchResults');
+
 out.innerHTML='';
 
-if(!q){
+if(!query){
 $('searchSummary').textContent='Въведи текст за търсене.';
 return;
 }
 
+const normalized=normalizeWithMap(src);
 const hits=[];
-lines.forEach((s,i)=>{
-if(s.toLowerCase().includes(q.toLowerCase()))hits.push({line:i+1,text:s});
+let pos=0;
+
+while((pos=normalized.text.indexOf(query,pos))!==-1){
+const start=normalized.map[pos];
+const end=normalized.map[pos+query.length-1]+1;
+
+const line=src.slice(0,start).split('\n').length;
+
+hits.push({
+line,
+start,
+end,
+text:src.slice(start,end)
 });
 
-$('searchSummary').textContent='Намерени съвпадения: '+hits.length+(hits.length>500?' · показани първите 500':'');
+pos+=Math.max(1,query.length);
+}
+
+$('searchSummary').textContent=
+'Намерени съвпадения: '+hits.length+
+(hits.length>500?' · показани първите 500':'');
 
 hits.slice(0,500).forEach(h=>{
 const d=document.createElement('div');
 d.className='hit';
+
 const b=document.createElement('b');
 b.textContent='Ред '+h.line;
+
 const c=document.createElement('code');
-c.textContent=h.text.trim()||'(празен ред)';
+c.textContent=h.text.trim()||'(празен текст)';
+
 d.append(b,c);
-d.onclick=()=>selectHit(h.line);
+d.onclick=()=>selectHit(h);
 out.append(d);
 });
 }
 
-function selectHit(n){
+/* ИЗБОР НА НАМЕРЕНИЯ КОД */
+function selectHit(hit){
 const lines=$('editor').value.split('\n');
-const fn=extractFunction(lines,n-1);
-const start=fn?fn.start:n-1;
-const end=fn?fn.end:n-1;
-const txt=lines.slice(start,end+1).join('\n');
+const isMatch=typeof hit==='object';
+const line=isMatch?hit.line:hit;
+const useExact=isMatch&&(
+hit.text.length>80 ||
+/[\r\n{};]/.test($('searchInput').value)
+);
+
+let start,end,txt,fn=null;
+
+if(useExact){
+txt=$('editor').value.slice(hit.start,hit.end);
+start=hit.start;
+end=hit.end;
+}else{
+fn=extractFunction(lines,line-1);
+const startLine=fn?fn.start:line-1;
+const endLine=fn?fn.end:line-1;
+
+txt=lines.slice(startLine,endLine+1).join('\n');
+
+start=0;
+for(let i=0;i<startLine;i++)start+=lines[i].length+1;
+end=start+txt.length;
+}
 
 selectedOriginal=txt;
 $('oldCode').value=txt;
 $('newCode').value=txt;
 
-$('selectionInfo').textContent=fn
-?'Избрана функция: редове '+(start+1)+'–'+(end+1)
-:'Избран ред: '+n+' (можеш ръчно да разшириш стария код)';
+$('selectionInfo').textContent=useExact
+?'Избран точният намерен фрагмент.'
+:fn
+?'Избрана функция: редове '+(fn.start+1)+'–'+(fn.end+1)
+:'Избран ред: '+line+' (можеш ръчно да разшириш стария код)';
 
 $('applyBtn').disabled=false;
 $('replaceStatus').textContent='Старият код е зареден. Редактирай полето „Нов код“, после прегледай разликите.';
 $('diff').textContent='Промени още няма.';
 
 const ed=$('editor');
-let pos=0;
-for(let i=0;i<start;i++)pos+=lines[i].length+1;
-
 ed.focus();
-ed.setSelectionRange(pos,pos+txt.length);
-ed.scrollTop=Math.max(0,(start*19)-ed.clientHeight/2);
+ed.setSelectionRange(start,end);
+ed.scrollTop=Math.max(0,ed.value.slice(0,start).split('\n').length*19-ed.clientHeight/2);
 }
 
 $('searchBtn').onclick=search;
+
 $('searchInput').addEventListener('keydown',e=>{
 if(e.key==='Enter')search();
 });
+
+/* ИЗЧИСТВАНЕ НА ТЪРСЕНЕТО */
+$('clearSearchBtn').onclick=()=>{
+$('searchInput').value='';
+$('searchResults').innerHTML='';
+$('searchSummary').textContent='Търсенето е изчистено.';
+$('searchInput').focus();
+};
 
 /* DIFF: зелено = добавено, червено = премахнато, сиво = непроменено */
 function diff(a,b){
