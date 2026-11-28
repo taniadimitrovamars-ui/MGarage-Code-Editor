@@ -77,6 +77,12 @@ cursor:pointer;
 font-size:13px;
 }
 
+button.compact{
+padding:6px 9px;
+font-size:12px;
+border-radius:6px;
+}
+
 button:active,.filebtn:active{transform:scale(.98)}
 button.primary{background:#1768b5}
 button.good{background:#14583f}
@@ -287,6 +293,7 @@ margin-top:8px;
 <button id="pasteBtn">Постави код</button>
 
 <span id="fileName" class="pill">Няма зареден файл</span>
+<button id="renameBtn" class="compact" disabled>Преименувай</button>
 <span id="lineCount" class="muted small">0 реда</span>
 
 <span style="flex:1"></span>
@@ -475,11 +482,30 @@ $('lineNums').innerHTML=Array.from(
 $('lineCount').textContent=count.toLocaleString('bg-BG')+' реда';
 $('undoBtn').disabled=!undoStack.length;
 const hasContent=Boolean(filename||value.length>0);
+$('renameBtn').disabled=!hasContent;
 $('downloadBtn').disabled=!hasContent;
 $('copyBtn').disabled=!hasContent;
 
 updateActiveLine();
 }
+
+/* ПРЕИМЕНУВАНЕ НА ФАЙЛА */
+
+$('renameBtn').onclick=()=>{
+const current=filename||guessFilename($('editor').value)||'script.js';
+const entered=prompt('Въведи ново име на файла:',current);
+if(entered===null)return;
+
+const cleaned=normalizeFilename(entered);
+if(!cleaned){
+status('Името на файла не може да бъде празно.','warn');
+return;
+}
+
+filename=cleaned;
+$('fileName').textContent=filename;
+status('Името на файла е сменено на '+filename+'.','good');
+};
 
 /* АКТИВЕН РЕД */
 
