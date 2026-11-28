@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="bg">
 <head>
@@ -75,12 +74,14 @@ padding:9px 11px;
 border-radius:8px;
 font-weight:650;
 cursor:pointer;
+font-size:13px;
 }
 
+button:active,.filebtn:active{transform:scale(.98)}
 button.primary{background:#1768b5}
 button.good{background:#14583f}
 button.copy{background:#14583f;border-color:#23845f}
-button:disabled{opacity:.45}
+button:disabled{opacity:.45;cursor:not-allowed}
 
 input[type=file]{display:none}
 
@@ -98,6 +99,7 @@ textarea{
 resize:vertical;
 min-height:180px;
 white-space:pre;
+overflow-x:auto;
 tab-size:2;
 }
 
@@ -105,11 +107,12 @@ tab-size:2;
 .small{font-size:12px}
 
 .pill{
-padding:3px 7px;
+padding:4px 8px;
 border-radius:20px;
 background:#24364d;
 color:#b9cce3;
 font-size:11px;
+font-weight:600;
 }
 
 .status{
@@ -133,9 +136,29 @@ grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);
 gap:12px;
 }
 
+/* ЛЕНТА С БЪРЗИ СИМВОЛИ ЗА ТЕЛЕФОН */
+.quickbar{
+display:flex;
+gap:5px;
+overflow-x:auto;
+padding-bottom:8px;
+margin-bottom:6px;
+-webkit-overflow-scrolling:touch;
+}
+
+.qbtn{
+padding:6px 10px;
+background:#18273c;
+border:1px solid #304561;
+border-radius:6px;
+font:600 13px ui-monospace,monospace;
+color:#cde0f7;
+flex-shrink:0;
+}
+
 .editorwrap{
 display:grid;
-grid-template-columns:55px 1fr;
+grid-template-columns:52px 1fr;
 height:58vh;
 min-height:300px;
 border:1px solid var(--line);
@@ -152,11 +175,12 @@ color:#71849d;
 background:#0d1929;
 overflow:hidden;
 white-space:pre;
-font:12px/1.55 ui-monospace,monospace;
+font:13px/20px ui-monospace,monospace;
 user-select:none;
+border-right:1px solid #1b283b;
 }
 
-.ln{display:block;height:18.6px}
+.ln{display:block;height:20px}
 .ln.active{
 background:#70431d;
 color:#ffd09b;
@@ -169,7 +193,10 @@ min-height:0;
 border:0;
 border-radius:0;
 outline:0;
-line-height:1.55;
+padding:10px;
+font:13px/20px ui-monospace,monospace;
+white-space:pre;
+overflow:auto;
 }
 
 /* ОРАНЖЕВО МАРКИРАНЕ НА ИЗБРАНИЯ КОД */
@@ -257,6 +284,8 @@ margin-top:8px;
 <label class="filebtn" for="fileInput">Отвори файл</label>
 <input id="fileInput" type="file" accept=".js,.html,.txt,.json">
 
+<button id="pasteBtn">Постави код</button>
+
 <span id="fileName" class="pill">Няма зареден файл</span>
 <span id="lineCount" class="muted small">0 реда</span>
 
@@ -270,7 +299,7 @@ margin-top:8px;
 </div>
 
 <div id="status" class="status">
-Зареди index.html или cloud-sync.js.
+Зареди файл или натисни „Постави код“, за да започнеш.
 Оригиналът се пази в паметта на страницата.
 </div>
 </section>
@@ -280,9 +309,25 @@ margin-top:8px;
 <section class="panel">
 <h2>Основен файл</h2>
 
+<div class="quickbar" id="quickBar" aria-label="Бързи символи">
+<button type="button" class="qbtn" data-ins="  ">Tab</button>
+<button type="button" class="qbtn" data-ins="{">{</button>
+<button type="button" class="qbtn" data-ins="}">}</button>
+<button type="button" class="qbtn" data-ins="(">(</button>
+<button type="button" class="qbtn" data-ins=")">)</button>
+<button type="button" class="qbtn" data-ins="[">[</button>
+<button type="button" class="qbtn" data-ins="]">]</button>
+<button type="button" class="qbtn" data-ins=";">;</button>
+<button type="button" class="qbtn" data-ins="=">=</button>
+<button type="button" class="qbtn" data-ins='"'>"</button>
+<button type="button" class="qbtn" data-ins="'">'</button>
+<button type="button" class="qbtn" data-ins="`">`</button>
+<button type="button" class="qbtn" data-ins="=>">=&gt;</button>
+</div>
+
 <div class="editorwrap">
 <pre id="lineNums">1</pre>
-<textarea id="editor" spellcheck="false" placeholder="Зареди файл..."></textarea>
+<textarea id="editor" spellcheck="false" wrap="off" placeholder="Зареди файл или постави код тук..."></textarea>
 </div>
 
 <div class="small muted" style="margin-top:7px">
@@ -319,12 +364,12 @@ margin-top:8px;
 
 <div>
 <label class="small">СТАР КОД</label>
-<textarea id="oldCode" placeholder="Избраният код ще се появи тук"></textarea>
+<textarea id="oldCode" wrap="off" placeholder="Избраният код ще се появи тук"></textarea>
 </div>
 
 <div>
 <label class="small">НОВ КОД</label>
-<textarea id="newCode" placeholder="Въведи коригирания код"></textarea>
+<textarea id="newCode" wrap="off" placeholder="Въведи коригирания код"></textarea>
 </div>
 
 </div>
@@ -352,7 +397,7 @@ margin-top:8px;
 </div>
 
 <p class="muted small">
-Проверява обикновен JavaScript код.
+Проверява обикновен JavaScript код и вградени &lt;script&gt; блокове.
 При import/export модулни конструкции показва предупреждение,
 когато не може надеждно да потвърди синтаксиса.
 Проверката не изпълнява кода.
@@ -379,7 +424,7 @@ $('status').textContent=message;
 $('status').className='status '+type;
 }
 
-/* ИМЕ НА ФАЙЛА */
+/* ИМЕ И РАЗПОЗНАВАНЕ НА ТИП */
 
 function normalizeFilename(name){
 let result=(name||'').trim();
@@ -395,10 +440,31 @@ result=result.replace(/\.txt$/i,'');
 return result;
 }
 
+function guessFilename(text){
+const trimmed=(text||'').trim();
+if(/^<!doctype\s+html/i.test(trimmed)||/^<html\b/i.test(trimmed)||/<\/html>\s*$/i.test(trimmed)){
+return 'index.html';
+}
+if((trimmed.startsWith('{')&&trimmed.endsWith('}'))||(trimmed.startsWith('[')&&trimmed.endsWith(']'))){
+try{
+JSON.parse(trimmed);
+return 'data.json';
+}catch(_){}
+}
+return 'script.js';
+}
+
 /* НОМЕРА НА РЕДОВЕТЕ */
 
 function refresh(){
-const value=$('editor').value;
+const editor=$('editor');
+const value=editor.value;
+
+if(!filename&&value.trim().length>0){
+filename=guessFilename(value);
+$('fileName').textContent=filename;
+}
+
 const count=value.split('\n').length;
 
 $('lineNums').innerHTML=Array.from(
@@ -408,8 +474,9 @@ $('lineNums').innerHTML=Array.from(
 
 $('lineCount').textContent=count.toLocaleString('bg-BG')+' реда';
 $('undoBtn').disabled=!undoStack.length;
-$('downloadBtn').disabled=!filename;
-$('copyBtn').disabled=!filename;
+const hasContent=Boolean(filename||value.length>0);
+$('downloadBtn').disabled=!hasContent;
+$('copyBtn').disabled=!hasContent;
 
 updateActiveLine();
 }
@@ -430,7 +497,7 @@ el.classList.toggle('active',Number(el.dataset.line)===line);
 
 function setFile(text,name){
 original=text;
-filename=normalizeFilename(name)||'edited.js';
+filename=normalizeFilename(name)||guessFilename(text);
 
 undoStack=[];
 selectedOriginal='';
@@ -473,6 +540,43 @@ status('Грешка при четене: '+err.message,'bad');
 }
 
 e.target.value='';
+});
+
+/* ДИРЕКТНО ПОСТАВЯНЕ ОТ КЛИПБОРДА */
+
+$('pasteBtn').onclick=async()=>{
+try{
+if(navigator.clipboard&&navigator.clipboard.readText){
+const text=await navigator.clipboard.readText();
+if(!text){
+status('Клипбордът е празен.','warn');
+return;
+}
+setFile(text,guessFilename(text));
+status('Кодът е поставен от клипборда като '+filename+'.','good');
+}else{
+throw new Error('Няма директен достъп до клипборда.');
+}
+}catch(_){
+$('editor').focus();
+status('Натисни и задръж в полето за код, след което избери „Постави“ (Paste).','warn');
+}
+};
+
+/* ЛЕНТА ЗА БЪРЗИ СИМВОЛИ */
+
+$('quickBar').addEventListener('click',e=>{
+const btn=e.target.closest('.qbtn');
+if(!btn)return;
+
+const ins=btn.dataset.ins;
+const editor=$('editor');
+const start=editor.selectionStart;
+const end=editor.selectionEnd;
+
+editor.focus();
+editor.setRangeText(ins,start,end,'end');
+refresh();
 });
 
 /* СИНХРОНИЗАЦИЯ НА РЕДАКТОРА */
@@ -756,7 +860,7 @@ const editor=$('editor');
 editor.focus();
 editor.setSelectionRange(start,end);
 
-const lineHeight=editor.scrollHeight/Math.max(1,lines.length);
+const lineHeight=20;
 
 editor.scrollTop=Math.max(
 0,
@@ -931,10 +1035,12 @@ $('copyBtn').onclick=async()=>{
 const editor=$('editor');
 const code=editor.value;
 
-if(!filename){
-status('Първо зареди файл.','warn');
+if(!code&&!filename){
+status('Първо зареди или постави код.','warn');
 return;
 }
+
+const activeName=filename||guessFilename(code);
 
 try{
 if(navigator.clipboard&&window.isSecureContext){
@@ -953,7 +1059,7 @@ throw new Error('Копирането не е разрешено.');
 }
 
 status(
-'Целият код на '+filename+' е копиран. Можеш да го поставиш в GitHub.',
+'Целият код на '+activeName+' е копиран. Можеш да го поставиш в GitHub.',
 'good'
 );
 
@@ -972,14 +1078,30 @@ status(
 
 $('validateBtn').onclick=()=>{
 const source=$('editor').value;
-const ext=filename.toLowerCase().split('.').pop();
+
+if(!source.trim()){
+$('validation').textContent='Редакторът е празен.';
+$('validation').className='status warn';
+return;
+}
+
+const activeName=filename||guessFilename(source);
+const ext=activeName.toLowerCase().split('.').pop();
+const hasModuleSyntax=code=>/\b(?:import|export)\s*(?:[\w*{]|['"])/m.test(code);
 
 try{
 let blocks=[];
 
+if(ext==='json'){
+JSON.parse(source);
+$('validation').textContent='JSON синтаксисът е валиден.';
+$('validation').className='status good';
+return;
+}
+
 if(['js','mjs','cjs'].includes(ext)){
 
-if(/\b(?:import|export)\s*(?:[\w*{]|['"])/m.test(source)){
+if(hasModuleSyntax(source)){
 $('validation').textContent=
 'ПРЕДУПРЕЖДЕНИЕ: Файлът съдържа import/export конструкции. Текущият валидатор не може надеждно да провери модулния синтаксис без специален parser. Кодът не е изпълняван.';
 
@@ -993,15 +1115,29 @@ blocks=[source];
 
 const regex=/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 let match;
+let skippedModules=0;
 
 while((match=regex.exec(source))){
-if(!/\bsrc\s*=/.test(match[1])){
-blocks.push(match[2]);
+const attrs=match[1];
+const body=match[2];
+if(!/\bsrc\s*=/.test(attrs)){
+if(/\btype\s*=\s*["']?module["']?/i.test(attrs)||hasModuleSyntax(body)){
+skippedModules++;
+}else{
+blocks.push(body);
 }
+}
+}
+
+if(!blocks.length&&skippedModules>0){
+$('validation').textContent=
+'ПРЕДУПРЕЖДЕНИЕ: Намерени са само модулни <script type="module"> блокове ('+skippedModules+'). Те не се проверяват със стандартен JS валидатор.';
+$('validation').className='status warn';
+return;
 }
 
 }else{
-throw Error('Поддържат се JS и HTML файлове.');
+throw Error('Поддържат се JS, HTML и JSON файлове.');
 }
 
 if(!blocks.length){
@@ -1030,15 +1166,17 @@ $('validation').className='status bad';
 /* СВАЛЯНЕ С ПРАВИЛНО РАЗШИРЕНИЕ */
 
 $('downloadBtn').onclick=()=>{
-if(!filename){
-status('Първо зареди файл.','warn');
+const code=$('editor').value;
+
+if(!code&&!filename){
+status('Първо зареди или постави код.','warn');
 return;
 }
 
-const downloadName=normalizeFilename(filename);
+const downloadName=normalizeFilename(filename||guessFilename(code));
 
 const blob=new Blob(
-[$('editor').value],
+[code],
 {type:'text/plain;charset=utf-8'}
 );
 
