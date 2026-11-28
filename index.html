@@ -29,10 +29,13 @@ color-scheme:dark;
 *{
 box-sizing:border-box;
 touch-action:manipulation;
+min-width:0;
 }
 
-body{
+html,body{
 margin:0;
+max-width:100%;
+overflow-x:hidden;
 background:var(--bg);
 color:var(--txt);
 font:14px/1.45 system-ui,-apple-system,sans-serif;
@@ -43,6 +46,7 @@ header{
 padding:16px;
 border-bottom:1px solid var(--line);
 background:#0e1828;
+max-width:100%;
 }
 
 h1{font-size:19px;margin:0 0 4px}
@@ -50,6 +54,7 @@ header p{margin:0;color:var(--muted);font-size:12px}
 
 main{
 max-width:1500px;
+width:100%;
 margin:auto;
 padding:12px;
 display:grid;
@@ -61,6 +66,7 @@ background:var(--p);
 border:1px solid var(--line);
 border-radius:11px;
 padding:12px;
+max-width:100%;
 }
 
 .toolbar{
@@ -73,6 +79,7 @@ display:flex;
 gap:8px;
 flex-wrap:wrap;
 align-items:center;
+max-width:100%;
 }
 
 .row-split{
@@ -83,6 +90,7 @@ align-items:center;
 justify-content:space-between;
 padding-top:8px;
 border-top:1px solid #1e2c40;
+max-width:100%;
 }
 
 .file-meta{
@@ -90,6 +98,7 @@ display:inline-flex;
 gap:6px;
 align-items:center;
 flex-wrap:wrap;
+max-width:100%;
 }
 
 button,.filebtn{
@@ -103,6 +112,7 @@ cursor:pointer;
 font-size:13px;
 user-select:none;
 -webkit-user-select:none;
+max-width:100%;
 }
 
 button.compact{
@@ -126,6 +136,7 @@ border:1px solid var(--line);
 border-radius:8px;
 padding:10px;
 width:100%;
+max-width:100%;
 font:13px/1.5 ui-monospace,monospace;
 }
 
@@ -147,6 +158,7 @@ background:#24364d;
 color:#b9cce3;
 font-size:11px;
 font-weight:600;
+overflow-wrap:anywhere;
 }
 
 .status{
@@ -158,6 +170,7 @@ border-radius:8px;
 color:var(--muted);
 white-space:pre-wrap;
 overflow-wrap:anywhere;
+max-width:100%;
 }
 
 .status.good{color:var(--green)}
@@ -166,8 +179,9 @@ overflow-wrap:anywhere;
 
 .layout{
 display:grid;
-grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);
+grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);
 gap:12px;
+max-width:100%;
 }
 
 /* ЛЕНТА С БЪРЗИ СИМВОЛИ ЗА ТЕЛЕФОН */
@@ -177,6 +191,7 @@ gap:5px;
 overflow-x:auto;
 padding-bottom:8px;
 margin-bottom:6px;
+max-width:100%;
 -webkit-overflow-scrolling:touch;
 }
 
@@ -192,9 +207,10 @@ flex-shrink:0;
 
 .editorwrap{
 display:grid;
-grid-template-columns:52px 1fr;
+grid-template-columns:52px minmax(0,1fr);
 height:58vh;
 min-height:300px;
+max-width:100%;
 border:1px solid var(--line);
 border-radius:8px;
 overflow:hidden;
@@ -243,6 +259,7 @@ color:#fff;
 max-height:280px;
 overflow:auto;
 margin-top:8px;
+max-width:100%;
 }
 
 .hit{
@@ -254,7 +271,7 @@ cursor:pointer;
 }
 
 .hit:hover{background:#1b2b41}
-.hit b{color:#7dbbff;min-width:60px}
+.hit b{color:#7dbbff;min-width:60px;flex-shrink:0}
 .hit code{
 white-space:pre-wrap;
 overflow-wrap:anywhere;
@@ -262,16 +279,19 @@ overflow-wrap:anywhere;
 
 .twocol{
 display:grid;
-grid-template-columns:1fr 1fr;
+grid-template-columns:minmax(0,1fr) minmax(0,1fr);
 gap:10px;
+max-width:100%;
 }
 
 .field-head{
 display:flex;
 align-items:center;
 justify-content:space-between;
+flex-wrap:wrap;
 gap:6px;
 margin-bottom:5px;
+max-width:100%;
 }
 
 h2{font-size:14px;margin:0 0 9px}
@@ -285,6 +305,7 @@ padding:9px;
 border-radius:8px;
 font:12px/1.5 ui-monospace,monospace;
 white-space:pre-wrap;
+max-width:100%;
 }
 
 .diff div{
@@ -302,10 +323,11 @@ display:flex;
 gap:8px;
 flex-wrap:wrap;
 margin-top:8px;
+max-width:100%;
 }
 
 @media(max-width:850px){
-.layout,.twocol{grid-template-columns:1fr}
+.layout,.twocol{grid-template-columns:minmax(0,1fr)}
 .editorwrap{height:48vh}
 }
 </style>
