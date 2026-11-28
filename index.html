@@ -2,7 +2,7 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./apple-touch-icon.png">
@@ -26,13 +26,17 @@ color-scheme:dark;
 --orange:#ff9f43;
 }
 
-*{box-sizing:border-box}
+*{
+box-sizing:border-box;
+touch-action:manipulation;
+}
 
 body{
 margin:0;
 background:var(--bg);
 color:var(--txt);
 font:14px/1.45 system-ui,-apple-system,sans-serif;
+-webkit-text-size-adjust:100%;
 }
 
 header{
@@ -59,6 +63,11 @@ border-radius:11px;
 padding:12px;
 }
 
+.toolbar{
+display:grid;
+gap:10px;
+}
+
 .row{
 display:flex;
 gap:8px;
@@ -66,15 +75,34 @@ flex-wrap:wrap;
 align-items:center;
 }
 
+.row-split{
+display:flex;
+gap:8px;
+flex-wrap:wrap;
+align-items:center;
+justify-content:space-between;
+padding-top:8px;
+border-top:1px solid #1e2c40;
+}
+
+.file-meta{
+display:inline-flex;
+gap:6px;
+align-items:center;
+flex-wrap:wrap;
+}
+
 button,.filebtn{
 border:1px solid #3b5270;
 background:#20344f;
 color:var(--txt);
-padding:9px 11px;
+padding:8px 11px;
 border-radius:8px;
 font-weight:650;
 cursor:pointer;
 font-size:13px;
+user-select:none;
+-webkit-user-select:none;
 }
 
 button.compact{
@@ -122,7 +150,7 @@ font-weight:600;
 }
 
 .status{
-margin-top:9px;
+margin-top:2px;
 padding:9px;
 background:#081421;
 border:1px solid var(--line);
@@ -238,6 +266,14 @@ grid-template-columns:1fr 1fr;
 gap:10px;
 }
 
+.field-head{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:6px;
+margin-bottom:5px;
+}
+
 h2{font-size:14px;margin:0 0 9px}
 
 .diff{
@@ -286,23 +322,28 @@ margin-top:8px;
 
 <section class="toolbar">
 <div class="row">
-
 <label class="filebtn" for="fileInput">Отвори файл</label>
 <input id="fileInput" type="file" accept=".js,.html,.txt,.json">
 
 <button id="pasteBtn">Постави код</button>
 
+<div class="file-meta">
 <span id="fileName" class="pill">Няма зареден файл</span>
 <button id="renameBtn" class="compact" disabled>Преименувай</button>
 <span id="lineCount" class="muted small">0 реда</span>
+</div>
+</div>
 
-<span style="flex:1"></span>
-
-<button id="undoBtn" disabled>Отмени последната промяна</button>
+<div class="row-split">
+<div class="row">
+<button id="undoBtn" disabled>Отмени</button>
 <button id="validateBtn">Провери синтаксиса</button>
+</div>
+
+<div class="row">
 <button id="copyBtn" class="copy" disabled>Копирай целия код</button>
 <button id="downloadBtn" class="good" disabled>Свали файла</button>
-
+</div>
 </div>
 
 <div id="status" class="status">
@@ -370,12 +411,17 @@ margin-top:8px;
 <div class="twocol" style="margin-top:9px">
 
 <div>
-<label class="small">СТАР КОД</label>
+<div class="field-head">
+<label class="small" for="oldCode">СТАР КОД</label>
+</div>
 <textarea id="oldCode" wrap="off" placeholder="Избраният код ще се появи тук"></textarea>
 </div>
 
 <div>
-<label class="small">НОВ КОД</label>
+<div class="field-head">
+<label class="small" for="newCode">НОВ КОД</label>
+<button type="button" id="clearNewCodeBtn" class="compact">Изчисти Нов код</button>
+</div>
 <textarea id="newCode" wrap="off" placeholder="Въведи коригирания код"></textarea>
 </div>
 
@@ -423,6 +469,29 @@ let original='';
 let filename='';
 let undoStack=[];
 let selectedOriginal='';
+
+/* ЗАЩИТА ОТ НЕЖЕЛАН ЗУУМ ПРИ ДВОЙНО ЧУКВАНЕ */
+
+let lastTapTime=0;
+document.addEventListener('touchend',e=>{
+const target=e.target;
+if(target&&(target.tagName==='TEXTAREA'||target.tagName==='INPUT')){
+return;
+}
+const now=Date.now();
+if(now-lastTapTime<300){
+e.preventDefault();
+}
+lastTapTime=now;
+},{passive:false});
+
+document.addEventListener('dblclick',e=>{
+const target=e.target;
+if(target&&(target.tagName==='TEXTAREA'||target.tagName==='INPUT')){
+return;
+}
+e.preventDefault();
+},{passive:false});
 
 /* ОБЩИ СЪОБЩЕНИЯ */
 
@@ -1041,6 +1110,13 @@ $('editor').value=undoStack.pop();
 refresh();
 
 status('Последната промяна е отменена.','good');
+};
+
+/* ИЗЧИСТВАНЕ САМО НА НОВ КОД */
+
+$('clearNewCodeBtn').onclick=()=>{
+$('newCode').value='';
+$('newCode').focus();
 };
 
 /* ИЗЧИСТВАНЕ НА ПОЛЕТАТА */
